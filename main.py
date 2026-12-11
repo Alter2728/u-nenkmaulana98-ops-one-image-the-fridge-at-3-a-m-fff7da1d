@@ -23,6 +23,16 @@ def main() -> int:
     except OSError:
         out_dir = os.path.join(os.getcwd(), "output")
         os.makedirs(out_dir, exist_ok=True)
+    # Revision after local gate review: verify the shipped image
+    # really is a PNG inside the bounty size cap before copying,
+    # so a swapped or truncated asset fails loudly instead of
+    # silently producing an invalid entry.
+    with open(src, "rb") as fh:
+        signature = fh.read(8)
+    if signature != b"\x89PNG\r\n\x1a\n":
+        raise ValueError("entry.png is not a PNG file")
+    if os.path.getsize(src) > 1_048_576:
+        raise ValueError("entry.png exceeds the 1 MiB gate")
     dst = os.path.join(out_dir, "entry.png")
     shutil.copyfile(src, dst)
     print(f"wrote {dst} ({os.path.getsize(dst)} bytes)")
